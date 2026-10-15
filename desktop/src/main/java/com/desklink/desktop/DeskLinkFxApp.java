@@ -1,15 +1,17 @@
 package com.desklink.desktop;
 
+import com.desklink.desktop.pairing.DeviceStore;
+import com.desklink.desktop.pairing.PairingService;
+import com.desklink.desktop.ui.MainView;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-
-import java.util.List;
 
 public class DeskLinkFxApp extends Application {
 
@@ -24,22 +26,16 @@ public class DeskLinkFxApp extends Application {
     @Override
     public void start(Stage stage) {
         String port = context.getEnvironment().getProperty("server.port", "8765");
-        List<String> addresses = NetworkInfo.lanAddresses();
+        MainView view = new MainView(port, NetworkInfo.lanAddresses(),
+                context.getBean(PairingService.class), context.getBean(DeviceStore.class));
 
-        VBox root = new VBox(10);
-        root.setPadding(new Insets(20));
-        root.getChildren().add(new Label("DeskLink server is running"));
-        if (addresses.isEmpty()) {
-            root.getChildren().add(new Label("No LAN address found. Check your Wi-Fi connection."));
-        } else {
-            for (String ip : addresses) {
-                root.getChildren().add(new Label("http://" + ip + ":" + port));
-            }
-        }
-        root.getChildren().add(new Label("INSECURE: plain HTTP, development only"));
+        Timeline ticker = new Timeline(new KeyFrame(Duration.seconds(1), e -> view.refresh()));
+        ticker.setCycleCount(Animation.INDEFINITE);
+        ticker.play();
+        view.refresh();
 
         stage.setTitle("DeskLink");
-        stage.setScene(new Scene(root, 420, 200));
+        stage.setScene(new Scene(view.getRoot(), 560, 640));
         stage.show();
     }
 
